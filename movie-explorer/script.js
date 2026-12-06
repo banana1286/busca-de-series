@@ -1,4 +1,3 @@
-
 const API_URL = "https://api.tvmaze.com";
 const API_TRADUCAO_URL = "https://api.mymemory.translated.net/get";
 
@@ -9,8 +8,6 @@ const TEMPO_LIMITE_IMAGEM = 8000;
 const IDIOMAS_TRADUCAO = "en|pt-BR";
 const LIMITE_BYTES_TRADUCAO = 450;
 const LIMITE_DIARIO_TRADUCAO = 4500;
-
-
 
 const formulario = document.querySelector("#form-pesquisa");
 const campoPesquisa = document.querySelector("#pesquisa");
@@ -47,8 +44,6 @@ const listaHistorico = document.querySelector("#lista-historico");
 const mensagemHistorico = document.querySelector("#mensagem-historico");
 const limparHistorico = document.querySelector("#limpar-historico");
 
-
-
 let seriesEncontradas = [];
 let serieSelecionada = null;
 
@@ -68,19 +63,14 @@ let favoritos = carregarDados("seriesExplorerFavoritos");
 let historico = carregarDados("seriesExplorerHistorico");
 
 let cacheTraducoes = carregarObjeto("seriesExplorerTraducoes");
-
 let usoTraducao = carregarObjeto("seriesExplorerUsoTraducao");
 
 let filaTraducoes = Promise.resolve();
 
-
-
 function carregarDados(chave) {
     try {
         const dados = JSON.parse(localStorage.getItem(chave));
-
         return Array.isArray(dados) ? dados : [];
-
     } catch (erro) {
         console.error("Erro ao carregar dados:", erro);
         return [];
@@ -90,7 +80,6 @@ function carregarDados(chave) {
 function salvarDados(chave, dados) {
     try {
         localStorage.setItem(chave, JSON.stringify(dados));
-
     } catch (erro) {
         console.error("Erro ao salvar dados:", erro);
     }
@@ -109,25 +98,19 @@ function carregarObjeto(chave) {
         }
 
         return {};
-
     } catch (erro) {
         console.error("Erro ao carregar objeto:", erro);
         return {};
     }
 }
 
-
-
 function esperar(tempo) {
     return new Promise(resolve => setTimeout(resolve, tempo));
 }
 
-
-
 async function consultarAPI(url) {
     for (let tentativa = 0; tentativa < 2; tentativa++) {
         const controlador = new AbortController();
-
         let temporizador;
 
         try {
@@ -195,8 +178,6 @@ async function consultarAPI(url) {
     throw new Error("Não foi possível consultar a TVmaze.");
 }
 
-
-
 function obterUsoTraducao() {
     const hoje = new Date().toISOString().slice(0, 10);
 
@@ -215,18 +196,13 @@ function obterUsoTraducao() {
     return usoTraducao;
 }
 
-
-
 function contarCaracteres(texto) {
     return Array.from(texto).length;
 }
 
-
 function contarBytes(texto) {
     return new TextEncoder().encode(texto).length;
 }
-
-
 
 function dividirTexto(texto) {
     const palavras = String(texto)
@@ -236,13 +212,11 @@ function dividirTexto(texto) {
         .filter(Boolean);
 
     const partes = [];
-
     let parteAtual = "";
 
     function adicionarPalavra(palavra) {
         if (contarBytes(palavra) > LIMITE_BYTES_TRADUCAO) {
             const caracteres = Array.from(palavra);
-
             let pedaco = "";
 
             for (const caractere of caracteres) {
@@ -274,7 +248,6 @@ function dividirTexto(texto) {
         ) {
             partes.push(parteAtual);
             parteAtual = palavra;
-
         } else {
             parteAtual = novaParte;
         }
@@ -289,25 +262,15 @@ function dividirTexto(texto) {
     return partes;
 }
 
-
-
 function decodificarTexto(texto) {
     const elemento = document.createElement("textarea");
-
     elemento.innerHTML = texto;
-
     return elemento.value;
 }
 
-
-
 function consultarTraducao(texto) {
     const tarefa = filaTraducoes.then(async () => {
-
-        
-
         const uso = obterUsoTraducao();
-
         const quantidade = contarCaracteres(texto);
 
         if (
@@ -319,19 +282,14 @@ function consultarTraducao(texto) {
             );
         }
 
-        
-
         await esperar(300);
-
-        
 
         const parametros = new URLSearchParams({
             q: texto,
             langpair: IDIOMAS_TRADUCAO
         });
 
-        const url =
-            `${API_TRADUCAO_URL}?${parametros}`;
+        const url = `${API_TRADUCAO_URL}?${parametros}`;
 
         const controlador = new AbortController();
 
@@ -340,8 +298,6 @@ function consultarTraducao(texto) {
         }, TEMPO_LIMITE);
 
         try {
-            
-
             const resposta = await fetch(url, {
                 signal: controlador.signal,
                 headers: {
@@ -376,8 +332,6 @@ function consultarTraducao(texto) {
                 );
             }
 
-            
-
             uso.caracteres += quantidade;
 
             salvarDados(
@@ -402,11 +356,8 @@ function consultarTraducao(texto) {
     });
 
     filaTraducoes = tarefa.catch(() => {});
-
     return tarefa;
 }
-
-
 
 async function traduzirTexto(textoOriginal) {
     const texto = String(textoOriginal || "").trim();
@@ -415,29 +366,19 @@ async function traduzirTexto(textoOriginal) {
         return "";
     }
 
-   
-
     if (cacheTraducoes[texto]) {
         return cacheTraducoes[texto];
     }
 
-    
-
     const partes = dividirTexto(texto);
-
     const partesTraduzidas = [];
 
     try {
         for (const parte of partes) {
-
-           
-
             if (cacheTraducoes[parte]) {
                 partesTraduzidas.push(cacheTraducoes[parte]);
                 continue;
             }
-
-           
 
             const traducao = await consultarTraducao(parte);
 
@@ -451,11 +392,7 @@ async function traduzirTexto(textoOriginal) {
             partesTraduzidas.push(traducao);
         }
 
-        
-
         const resultado = partesTraduzidas.join(" ");
-
-       
 
         cacheTraducoes[texto] = resultado;
 
@@ -468,12 +405,9 @@ async function traduzirTexto(textoOriginal) {
 
     } catch (erro) {
         console.warn("Não foi possível traduzir:", erro);
-
         throw erro;
     }
 }
-
-
 
 async function traduzirElemento(elemento, textoOriginal) {
     if (!elemento || !textoOriginal) {
@@ -481,13 +415,10 @@ async function traduzirElemento(elemento, textoOriginal) {
     }
 
     elemento.textContent = "Traduzindo para português...";
-
     elemento.title = "";
 
     try {
         const traducao = await traduzirTexto(textoOriginal);
-
-       
 
         if (!elemento.isConnected) {
             return;
@@ -499,8 +430,6 @@ async function traduzirElemento(elemento, textoOriginal) {
         if (!elemento.isConnected) {
             return;
         }
-
-        
 
         elemento.textContent = textoOriginal;
 
@@ -514,8 +443,6 @@ async function traduzirElemento(elemento, textoOriginal) {
     }
 }
 
-I
-
 function escaparHTML(valor) {
     return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
         "&": "&amp;",
@@ -525,8 +452,6 @@ function escaparHTML(valor) {
         "'": "&#039;"
     })[caractere]);
 }
-
-
 
 function limparResumo(html) {
     if (!html) {
@@ -541,8 +466,6 @@ function limparResumo(html) {
     return documento.body.textContent.trim();
 }
 
-
-
 function obterAvaliacao(serie) {
     const nota = serie.rating?.average;
 
@@ -553,8 +476,6 @@ function obterAvaliacao(serie) {
     return `★ ${Number(nota).toFixed(1)}/10`;
 }
 
-
-
 function obterAno(serie) {
     if (!serie.premiered) {
         return "Ano não informado";
@@ -562,7 +483,6 @@ function obterAno(serie) {
 
     return serie.premiered.substring(0, 4);
 }
-
 
 function obterGeneros(serie) {
     if (!serie.genres || serie.genres.length === 0) {
@@ -572,15 +492,11 @@ function obterGeneros(serie) {
     return serie.genres.join(" • ");
 }
 
-
-
 function obterCanal(serie) {
     return serie.network?.name ||
         serie.webChannel?.name ||
         "Canal não informado";
 }
-
-
 
 function obterIniciais(nome) {
     return String(nome || "?")
@@ -591,8 +507,6 @@ function obterIniciais(nome) {
         .map(parte => parte.charAt(0).toUpperCase())
         .join("");
 }
-
-
 
 function adicionarImagem(
     container,
@@ -639,7 +553,6 @@ function adicionarImagem(
         }
 
         enderecoURL.protocol = "https:";
-
         endereco = enderecoURL.href;
 
     } catch (erro) {
@@ -687,7 +600,6 @@ function adicionarImagem(
         if (sucesso) {
             imagem.style.opacity = "1";
             placeholder.hidden = true;
-
         } else {
             imagem.remove();
             placeholder.hidden = false;
@@ -695,19 +607,14 @@ function adicionarImagem(
     }
 
     imagem.onload = () => finalizar(true);
-
     imagem.onerror = () => finalizar(false);
 
     container.appendChild(imagem);
-
     imagem.src = endereco;
 }
 
-
-
 function criarCartaoSerie(serie) {
     const cartao = document.createElement("article");
-
     cartao.className = "serie-card";
 
     const estaFavorita = favoritos.some(
@@ -715,7 +622,6 @@ function criarCartaoSerie(serie) {
     );
 
     const poster = document.createElement("div");
-
     poster.className = "poster";
 
     adicionarImagem(
@@ -730,11 +636,9 @@ function criarCartaoSerie(serie) {
     );
 
     const titulo = document.createElement("h3");
-
     titulo.textContent = serie.name;
 
     const informacoes = document.createElement("p");
-
     informacoes.className = "serie-meta";
 
     informacoes.innerHTML = `
@@ -750,11 +654,9 @@ function criarCartaoSerie(serie) {
     `;
 
     const acoes = document.createElement("div");
-
     acoes.className = "serie-acoes";
 
     const botaoDetalhes = document.createElement("button");
-
     botaoDetalhes.type = "button";
     botaoDetalhes.textContent = "Detalhes";
 
@@ -763,7 +665,6 @@ function criarCartaoSerie(serie) {
     });
 
     const botaoFavorito = document.createElement("button");
-
     botaoFavorito.type = "button";
 
     botaoFavorito.className = estaFavorita
@@ -789,8 +690,6 @@ function criarCartaoSerie(serie) {
     return cartao;
 }
 
-
-
 async function pesquisarSeries(termo, novaPesquisa = true) {
     const idBusca = ++buscaAtual;
 
@@ -800,24 +699,19 @@ async function pesquisarSeries(termo, novaPesquisa = true) {
         seriesEncontradas = [];
 
         listaSeries.innerHTML = "";
-
         secaoDetalhes.hidden = true;
 
         adicionarHistorico(termo);
     }
 
     mensagem.textContent = "Carregando séries...";
-
     listaSeries.innerHTML = "";
-
     paginacao.hidden = true;
 
     botaoPesquisar.disabled = true;
-
     botaoPesquisar.textContent = "Pesquisando...";
 
     paginaAnterior.disabled = true;
-
     proximaPagina.disabled = true;
 
     try {
@@ -867,13 +761,10 @@ async function pesquisarSeries(termo, novaPesquisa = true) {
     } finally {
         if (idBusca === buscaAtual) {
             botaoPesquisar.disabled = false;
-
             botaoPesquisar.textContent = "Pesquisar";
         }
     }
 }
-
-
 
 function renderizarSeries() {
     listaSeries.innerHTML = "";
@@ -923,15 +814,11 @@ function renderizarSeries() {
         `Página ${pagina} de ${totalPaginas}`;
 
     paginaAnterior.disabled = pagina === 1;
-
     proximaPagina.disabled = pagina >= totalPaginas;
 }
 
-
-
 function criarPosterDetalhes(serie) {
     const poster = document.createElement("div");
-
     poster.className = "poster-detalhe";
 
     adicionarImagem(
@@ -948,19 +835,15 @@ function criarPosterDetalhes(serie) {
     return poster;
 }
 
-
-
 function renderizarInformacoesSerie(serie) {
     informacoesSerie.innerHTML = "";
 
     const layout = document.createElement("div");
-
     layout.className = "detalhes-layout";
 
     const poster = criarPosterDetalhes(serie);
 
     const texto = document.createElement("div");
-
     texto.className = "texto-detalhes";
 
     const resumoOriginal = limparResumo(serie.summary);
@@ -1021,7 +904,6 @@ function renderizarInformacoesSerie(serie) {
     `;
 
     layout.appendChild(poster);
-
     layout.appendChild(texto);
 
     informacoesSerie.appendChild(layout);
@@ -1035,13 +917,10 @@ function renderizarInformacoesSerie(serie) {
             elementoResumo,
             resumoOriginal
         );
-
     } else {
         elementoResumo.textContent = resumo;
     }
 }
-
-
 
 async function abrirSerie(serie) {
     serieSelecionada = serie;
@@ -1049,13 +928,10 @@ async function abrirSerie(serie) {
     const idDetalhe = ++detalheAtual;
 
     secaoDetalhes.hidden = false;
-
     nomeSerie.textContent = serie.name;
 
     informacoesSerie.innerHTML = "";
-
     listaEpisodios.innerHTML = "";
-
     listaElenco.innerHTML = "";
 
     mensagemEpisodios.textContent =
@@ -1065,7 +941,6 @@ async function abrirSerie(serie) {
         "Carregando elenco...";
 
     filtroTemporada.hidden = true;
-
     botaoMaisEpisodios.hidden = true;
 
     secaoDetalhes.scrollIntoView({
@@ -1076,7 +951,6 @@ async function abrirSerie(serie) {
         const parametros = new URLSearchParams();
 
         parametros.append("embed[]", "episodes");
-
         parametros.append("embed[]", "cast");
 
         const dados = await consultarAPI(
@@ -1100,9 +974,7 @@ async function abrirSerie(serie) {
         episodiosVisiveis = 8;
 
         renderizarFiltroTemporadas();
-
         renderizarEpisodios();
-
         renderizarElenco();
 
     } catch (erro) {
@@ -1119,8 +991,6 @@ async function abrirSerie(serie) {
             "Não foi possível carregar o elenco.";
     }
 }
-
-
 
 function renderizarFiltroTemporadas() {
     filtroTemporada.innerHTML = `
@@ -1150,15 +1020,11 @@ function renderizarFiltroTemporadas() {
     filtroTemporada.hidden = temporadas.length <= 1;
 }
 
-
-
 function criarCartaoEpisodio(episodio) {
     const cartao = document.createElement("article");
-
     cartao.className = "episodio-card";
 
     const imagem = document.createElement("div");
-
     imagem.className = "episodio-imagem";
 
     adicionarImagem(
@@ -1189,13 +1055,11 @@ function criarCartaoEpisodio(episodio) {
         : "Data não informada";
 
     const resumo = document.createElement("p");
-
     resumo.className = "episodio-resumo";
 
     const resumoOriginal = limparResumo(episodio.summary);
 
     const textoResumo = document.createElement("span");
-
     textoResumo.className = "texto-traduzido";
 
     resumo.appendChild(textoResumo);
@@ -1205,26 +1069,19 @@ function criarCartaoEpisodio(episodio) {
             textoResumo,
             resumoOriginal
         );
-
     } else {
         textoResumo.textContent =
             "Descrição não disponível.";
     }
 
     cartao.appendChild(imagem);
-
     cartao.appendChild(titulo);
-
     cartao.appendChild(numero);
-
     cartao.appendChild(data);
-
     cartao.appendChild(resumo);
 
     return cartao;
 }
-
-
 
 function renderizarEpisodios() {
     listaEpisodios.innerHTML = "";
@@ -1244,7 +1101,6 @@ function renderizarEpisodios() {
             "Nenhum episódio encontrado para esta temporada.";
 
         botaoMaisEpisodios.hidden = true;
-
         return;
     }
 
@@ -1266,19 +1122,14 @@ function renderizarEpisodios() {
         episodiosVisiveis >= episodios.length;
 }
 
-
-
 function criarCartaoElenco(item) {
     const pessoa = item.person;
-
     const personagem = item.character;
 
     const cartao = document.createElement("article");
-
     cartao.className = "elenco-card";
 
     const foto = document.createElement("div");
-
     foto.className = "elenco-foto";
 
     adicionarImagem(
@@ -1293,7 +1144,6 @@ function criarCartaoElenco(item) {
     );
 
     const info = document.createElement("div");
-
     info.className = "elenco-info";
 
     info.innerHTML = `
@@ -1305,13 +1155,10 @@ function criarCartaoElenco(item) {
     `;
 
     cartao.appendChild(foto);
-
     cartao.appendChild(info);
 
     return cartao;
 }
-
-
 
 function renderizarElenco() {
     listaElenco.innerHTML = "";
@@ -1333,8 +1180,6 @@ function renderizarElenco() {
     });
 }
 
-
-
 function alternarFavorito(serie) {
     const indice = favoritos.findIndex(
         item => item.id === serie.id
@@ -1342,7 +1187,6 @@ function alternarFavorito(serie) {
 
     if (indice >= 0) {
         favoritos.splice(indice, 1);
-
     } else {
         favoritos.push({
             id: serie.id,
@@ -1366,7 +1210,6 @@ function alternarFavorito(serie) {
     );
 
     renderizarFavoritos();
-
     renderizarSeries();
 }
 
@@ -1383,15 +1226,12 @@ function renderizarFavoritos() {
     });
 }
 
-
-
 function adicionarHistorico(termo) {
     historico = historico.filter(
         item => item.toLowerCase() !== termo.toLowerCase()
     );
 
     historico.unshift(termo);
-
     historico = historico.slice(0, 8);
 
     salvarDados(
@@ -1412,9 +1252,7 @@ function renderizarHistorico() {
         const botao = document.createElement("button");
 
         botao.type = "button";
-
         botao.className = "item-historico";
-
         botao.textContent = termo;
 
         botao.addEventListener("click", () => {
@@ -1431,8 +1269,6 @@ function renderizarHistorico() {
         listaHistorico.appendChild(botao);
     });
 }
-
-
 
 formulario.addEventListener("submit", evento => {
     evento.preventDefault();
@@ -1451,7 +1287,6 @@ formulario.addEventListener("submit", evento => {
 
 ordenacao.addEventListener("change", () => {
     pagina = 1;
-
     renderizarSeries();
 });
 
@@ -1483,13 +1318,11 @@ proximaPagina.addEventListener("click", () => {
 
 filtroTemporada.addEventListener("change", () => {
     episodiosVisiveis = 8;
-
     renderizarEpisodios();
 });
 
 botaoMaisEpisodios.addEventListener("click", () => {
     episodiosVisiveis += 8;
-
     renderizarEpisodios();
 });
 
@@ -1515,8 +1348,5 @@ limparHistorico.addEventListener("click", () => {
     renderizarHistorico();
 });
 
-
-
 renderizarFavoritos();
-
 renderizarHistorico();
